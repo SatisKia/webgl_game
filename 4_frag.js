@@ -38,10 +38,10 @@ var fsSourceColor = `
 
     //if (bool(uFog)) {
     //  float fogAmount = smoothstep(uFogNear, uFogFar, vFogDepth);
-    //  gl_FragColor = vec4(mix(vColor.rgb * (diffuse + ambient + specular), uFogColor, fogAmount), vColor.a);
+    //  gl_FragColor = vec4(mix(vColor.rgb * (diffuse + ambient) + specular, uFogColor, fogAmount), vColor.a);
     //} else {
-    //  gl_FragColor = vec4(vColor.rgb * (diffuse + ambient + specular), vColor.a);
+    //  gl_FragColor = vec4(vColor.rgb * (diffuse + ambient) + specular, vColor.a);
     //}
-    gl_FragColor = bool(uFog) ? vec4(mix(vColor.rgb * (diffuse + ambient + specular), uFogColor, smoothstep(uFogNear, uFogFar, vFogDepth)), vColor.a) : vec4(vColor.rgb * (diffuse + ambient + specular), vColor.a);
+    gl_FragColor = bool(uFog) ? vec4(mix(vColor.rgb * (diffuse + ambient) + specular, uFogColor, smoothstep(uFogNear, uFogFar, vFogDepth)), vColor.a) : vec4(vColor.rgb * (diffuse + ambient) + specular, vColor.a);
   }
 `;

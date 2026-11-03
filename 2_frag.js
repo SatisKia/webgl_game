@@ -30,6 +30,6 @@ var fsSourceColor = `
     highp float powCosAngle = pow(clamp(dot(normal, halfVector), 0.0, 1.0), uShininess); // 内積によって得られた結果をべき乗によって収束させる
     highp vec3 specular = (uSpecularLightColor * uSpecular) * powCosAngle;
 
-    gl_FragColor = vec4(vColor.rgb * (diffuse + ambient + specular), vColor.a);
+    gl_FragColor = vec4(vColor.rgb * (diffuse + ambient) + specular, vColor.a);
   }
 `;

@@ -86,7 +86,7 @@ var fsSourceColor = `
     highp float powCosAngle = pow(clamp(dot(normal, halfVector), 0.0, 1.0), uShininess); // 内積によって得られた結果をべき乗によって収束させる
     highp vec3 specular = (uSpecularLightColor * uSpecular) * powCosAngle;
 
-    vec4 color = bool(uFog) ? vec4(mix(vColor.rgb * (diffuse + ambient + specular), uFogColor, smoothstep(uFogNear, uFogFar, vFogDepth)), vColor.a) : vec4(vColor.rgb * (diffuse + ambient + specular), vColor.a);
+    vec4 color = bool(uFog) ? vec4(mix(vColor.rgb * (diffuse + ambient) + specular, uFogColor, smoothstep(uFogNear, uFogFar, vFogDepth)), vColor.a) : vec4(vColor.rgb * (diffuse + ambient) + specular, vColor.a);
 
     if (bool(uShadow)) {
       // 影
