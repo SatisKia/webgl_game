@@ -1462,6 +1462,7 @@ function _GLTexture( img_array, gen_num ){
 	this._width = new Array( this._num );
 	this._height = new Array( this._num );
 	this._image_data = new Array( this._num );
+	this._t_mip_f = new Array( this._num );
 	this._t_rgba = new Array( this._num );
 	this._t_a = new Array( this._num );
 	this._t_trans = new Array( this._num );
@@ -1476,6 +1477,7 @@ function _GLTexture( img_array, gen_num ){
 	for( i = 0; i < this._num; i++ ){
 		this._index2id[i] = -1;
 		this._image_data[i] = null;
+		this._t_mip_f[i] = false;
 		this._t_rgba[i] = null;
 		this._t_a[i] = null;
 		this._tx[i] = 0.0;
@@ -1507,6 +1509,18 @@ _GLTexture.prototype = {
 		}
 	},
 	imageDataFromImage : function( image ){
+		if( Array.isArray( image ) ){
+			imageDataArray = new Array( image.length );
+			var canvas = document.createElement( "canvas" );
+			var context = canvas.getContext( "2d" );
+			for( var i = 0; i < image.length; i++ ){
+				canvas.width = image[i].width;
+				canvas.height = image[i].height;
+				context.drawImage( image[i], 0, 0 );
+				imageDataArray[i] = context.getImageData( 0, 0, canvas.width, canvas.height );
+			}
+			return imageDataArray;
+		}
 		var canvas = document.createElement( "canvas" );
 		var context = canvas.getContext( "2d" );
 		canvas.width = image.width;
@@ -1583,13 +1597,15 @@ _GLTexture.prototype = {
 		var minFilter = magFilter;
 		if( typeof glTextureMinFilter != 'undefined' ){
 			minFilter = glTextureMinFilter( _gl, index );
-			if(
-				(minFilter == _gl.NEAREST_MIPMAP_NEAREST) ||
-				(minFilter == _gl.LINEAR_MIPMAP_NEAREST ) ||
-				(minFilter == _gl.NEAREST_MIPMAP_LINEAR ) ||
-				(minFilter == _gl.LINEAR_MIPMAP_LINEAR )
-			){
-				_gl.generateMipmap( _gl.TEXTURE_2D );
+			if( !this._t_mip_f[index] ){
+				if(
+					(minFilter == _gl.NEAREST_MIPMAP_NEAREST) ||
+					(minFilter == _gl.LINEAR_MIPMAP_NEAREST ) ||
+					(minFilter == _gl.NEAREST_MIPMAP_LINEAR ) ||
+					(minFilter == _gl.LINEAR_MIPMAP_LINEAR )
+				){
+					_gl.generateMipmap( _gl.TEXTURE_2D );
+				}
 			}
 		}
 		_gl.texParameteri( _gl.TEXTURE_2D, _gl.TEXTURE_MAG_FILTER, magFilter );
@@ -1624,16 +1640,20 @@ _GLTexture.prototype = {
 			}
 		}
 		this._image_data[index] = this.imageDataFromImage( this._img_array[index] );
-		this._width [index] = this._image_data[index].width;
-		this._height[index] = this._image_data[index].height;
-		if( use_trans ){
-			var len = this._width[index] * this._height[index];
-			this._t_rgba[index] = new Array( len );
-			this._t_a[index] = new Array( len );
-			var data = this._image_data[index].data;
-			for( i = 0; i < len; i++ ){
-				this._t_rgba[index][i] = this._SHIFTL(data[i * 4]) + (data[i * 4 + 1] << 16) + (data[i * 4 + 2] << 8) + data[i * 4 + 3];
-				this._t_a[index][i] = data[i * 4 + 3];
+		if( Array.isArray( this._image_data[index] ) ) {
+			this._t_mip_f[index] = true;
+		} else {
+			this._width [index] = this._image_data[index].width;
+			this._height[index] = this._image_data[index].height;
+			if( use_trans ){
+				var len = this._width[index] * this._height[index];
+				this._t_rgba[index] = new Array( len );
+				this._t_a[index] = new Array( len );
+				var data = this._image_data[index].data;
+				for( i = 0; i < len; i++ ){
+					this._t_rgba[index][i] = this._SHIFTL(data[i * 4]) + (data[i * 4 + 1] << 16) + (data[i * 4 + 2] << 8) + data[i * 4 + 3];
+					this._t_a[index][i] = data[i * 4 + 3];
+				}
 			}
 		}
 		this._t_trans[index] = 1.0;
@@ -1647,6 +1667,11 @@ _GLTexture.prototype = {
 	unuse : function( index ){
 		if( this._index2id[index] >= 0 ){
 			this._use_id[this._index2id[index]] = false;
+			if( Array.isArray( this._image_data[index] ) ){
+				for( var i = 0; i < this._image_data[index].length; i++ ){
+					this._image_data[index][i] = null;
+				}
+			}
 			this._image_data[index] = null;
 			this._t_rgba[index] = null;
 			this._t_a[index] = null;
@@ -1664,6 +1689,9 @@ _GLTexture.prototype = {
 		_glu.genTextures( this._gen_num, this._id );
 	},
 	update : function( index, pixels, length ){
+		if( this._t_mip_f[index] ){
+			return;
+		}
 		if( this._index2id[index] >= 0 ){
 			var len = this._width[index] * this._height[index];
 			if( length == len ){
@@ -1685,6 +1713,9 @@ _GLTexture.prototype = {
 		}
 	},
 	setTransparency : function( index, trans ){
+		if( this._t_mip_f[index] ){
+			return;
+		}
 		if( (this._t_rgba[index] == null) || (this._t_a[index] == null) ){
 			return;
 		}
@@ -1973,6 +2004,9 @@ _GLTexture.prototype = {
 		_System.arraycopy( block, 0, data, 0, size4 );
 	},
 	translate : function( index, x, y ){
+		if( this._t_mip_f[index] ){
+			return;
+		}
 		this.use( index );
 		var width = this._width [index];
 		var height = this._height[index];
@@ -2244,11 +2278,17 @@ _GLUtility.prototype = {
 			image = target;
 			target = _gl.TEXTURE_2D;
 		}
-		var level = 0;
 		var internalformat = _gl.RGBA;
 		var format = _gl.RGBA;
 		var type = _gl.UNSIGNED_BYTE;
-		_gl.texImage2D( target, level, internalformat, format, type, image );
+		if( Array.isArray( image ) ){
+			for( var level = 0; level < image.length; level++ ){
+				_gl.texImage2D( target, level, internalformat, format, type, image[level] );
+			}
+		} else {
+			var level = 0;
+			_gl.texImage2D( target, level, internalformat, format, type, image );
+		}
 	},
 	deg2rad : function( angle ){
 		return (angle * 3.14159265358979323846264) / 180.0;
