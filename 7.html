@@ -202,9 +202,9 @@ function paint3D(gl, glu) {
       var vz = -jiki.vz() / WAIT_1/*フレーム数に比例した値*/;
 
       glu.setIdentity();
-      glu.rotate(jiki.ry(), 0.0, 1.0, 0.0);
+      glu.rotate(jiki.ry() + 180.0, 0.0, 1.0, 0.0);
       glu.rotate(-jiki.rx(), 1.0, 0.0, 0.0);
-      glu.rotate(-jiki.rz(), 0.0, 0.0, 1.0);
+      glu.rotate(jiki.rz(), 0.0, 0.0, 1.0);
 
       glu.transVector(1.0, 0.0, 0.0);
       jikiJet.addElement(new JikiJet(
