@@ -18,7 +18,9 @@ copy model_jiki_shot.js    build\tmp
 copy model_enemy01.js      build\tmp
 copy model_enemy02.js      build\tmp
 copy texture.js            build\tmp
+copy electron\api.js       build\tmp
 copy electron\index.js     build\tmp
+copy electron\preload.js   build\tmp
 copy electron\package.json build\tmp
 copy mp3\*.*               build\tmp\mp3
 
